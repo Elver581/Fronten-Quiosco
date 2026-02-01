@@ -1,14 +1,15 @@
 import { useAuth } from '../hooks/useAuth'
 import { Link, useLocation } from 'react-router-dom'
 import { FaBars, FaClipboardList, FaSignOutAlt, FaUsers, FaCog, FaChartBar, FaTachometerAlt, FaCreditCard, FaFileAlt } from 'react-icons/fa';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Settings } from 'lucide-react';
+import useUsers from '../hooks/useUsers';
 
 export default function AdminSidebar() {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const { logout } = useAuth({ middleware: 'auth' });
   const location = useLocation();
-
+  const { selectedUser, fetchUserWithRestaurant } = useUsers();
   // Función para verificar si el enlace está activo
   const isActiveLink = (path) => {
     return location.pathname === path;
@@ -74,6 +75,11 @@ export default function AdminSidebar() {
     );
   };
 
+
+  useEffect(() => {
+   fetchUserWithRestaurant()
+  }, []);
+
   return (
     <>
       {/* SIDEBAR ULTRA COMPACTO Y RESPONSIVE */}
@@ -87,55 +93,65 @@ export default function AdminSidebar() {
         }
       `}>
         
-        {/* HEADER COMPACTO */}
-        <div className={`
-          p-2 sm:p-4 md:p-6 border-b border-gray-700 bg-gray-800/50 backdrop-blur-sm
-          ${isCollapsed ? 'px-1 sm:px-2' : ''}
-        `}>
-          <div className={`flex items-center transition-all duration-300 ${isCollapsed ? 'justify-center' : ''}`}>
-            
-            {/* LOGO RESPONSIVO */}
-            <div className="bg-white rounded-lg sm:rounded-xl p-1 sm:p-2 shadow-md sm:shadow-lg flex-shrink-0">
-              <img
-                src="/img/ets.png"
-                alt="ETS Logo"
-                className={`transition-all duration-300 ${
-                  isCollapsed 
-                    ? 'w-4 h-4 sm:w-6 sm:h-6 md:w-8 md:h-8' 
-                    : 'w-6 h-6 sm:w-8 sm:h-8 md:w-10 md:h-10'
-                }`}
-              />
-            </div>
-            
-            {/* TÍTULO RESPONSIVO */}
-            {!isCollapsed && (
-              <div className="ml-2 sm:ml-3 md:ml-4 min-w-0 flex-1">
-                <h1 className="
-                  text-sm sm:text-lg md:text-xl font-bold 
-                  bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent
-                  truncate
-                ">
-                  ETS Technology
-                </h1>
-                <p className="text-xs text-gray-400 mt-0.5 sm:mt-1 truncate">Panel Administrativo</p>
-              </div>
-            )}
-          </div>
-
-          {/* BOTÓN TOGGLE RESPONSIVO */}
-          <button
-            onClick={() => setIsCollapsed(!isCollapsed)}
-            className={`
-              absolute top-2 sm:top-4 md:top-6 transition-all duration-300
-              bg-gray-700 hover:bg-gray-600 text-white rounded-md sm:rounded-lg 
-              shadow-md sm:shadow-lg focus:outline-none focus:ring-1 focus:ring-blue-500
-              p-1 sm:p-1.5 md:p-2
-              ${isCollapsed ? 'right-1 sm:right-2 md:right-4' : 'right-2 sm:right-4 md:right-6'}
-            `}
-          >
-            <FaBars className="text-xs sm:text-sm" />
-          </button>
+     {/* HEADER MEJORADO - MÁS COMPACTO */}
+<div className={`
+  relative p-2 sm:p-3 border-b border-gray-700 bg-gray-800/50 backdrop-blur-sm
+  ${isCollapsed ? 'px-1' : 'pr-8 sm:pr-10'} // Espacio para el botón toggle
+`}>
+  
+  {/* CONTENEDOR PRINCIPAL CON BOTÓN TOGGLE */}
+  <div className="flex items-center justify-between">
+    
+    {/* LOGO + TÍTULO */}
+    <div className={`flex items-center min-w-0 ${isCollapsed ? 'justify-center w-full' : 'flex-1'}`}>
+      
+      {/* LOGO MÁS COMPACTO */}
+      <div className="bg-white rounded-md sm:rounded-lg p-0.5 sm:p-1 shadow-sm flex-shrink-0">
+        <img
+          src={selectedUser?.empresa?.logo || '/default-logo.png'}
+          alt={selectedUser?.empresa?.nombre || 'Logo'}
+          className={`object-contain transition-all duration-300 ${
+            isCollapsed 
+              ? 'w-5 h-5 sm:w-7 sm:h-7' 
+              : 'w-7 h-7 sm:w-9 sm:h-9'
+          }`}
+        />
+      </div>
+      
+      {/* TÍTULO MÁS COMPACTO */}
+      {!isCollapsed && (
+        <div className="ml-2 sm:ml-3 min-w-0 flex-1 overflow-hidden">
+          <h1 className="
+            text-xs sm:text-base font-bold leading-tight
+            bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent
+            truncate
+          ">
+            {selectedUser?.empresa?.restaurant_name || 'Mi Restaurante'}
+          </h1>
+          <p className="text-xs text-gray-500 leading-none truncate">
+            Panel Admin
+          </p>
         </div>
+      )}
+    </div>
+
+    {/* BOTÓN TOGGLE - SIEMPRE VISIBLE */}
+    <button
+      onClick={() => setIsCollapsed(!isCollapsed)}
+      className="
+        flex-shrink-0 ml-2 p-1.5 sm:p-2 
+        bg-gray-700/80 hover:bg-gray-600 
+        text-gray-300 hover:text-white
+        rounded-md transition-all duration-200
+        shadow-sm hover:shadow-md
+        focus:outline-none focus:ring-1 focus:ring-blue-500
+        border border-gray-600/50
+      "
+    >
+      <FaBars className="w-3 h-3 sm:w-4 sm:h-4" />
+    </button>
+  </div>
+</div>
 
         {/* INFO USUARIO COMPACTA */}
         {!isCollapsed && (
@@ -149,7 +165,7 @@ export default function AdminSidebar() {
                 <FaUsers className="text-white text-xs sm:text-sm" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-xs sm:text-sm font-medium text-white truncate">Administrador</p>
+                <p className="text-xs sm:text-sm font-medium text-white truncate">{selectedUser?.user?.name || 'Nombre del Usuario'}</p>
                 <p className="text-xs text-gray-400 truncate">En línea</p>
               </div>
             </div>

@@ -1,5 +1,6 @@
+import { Link } from "react-router-dom";
 import useUsers from "../hooks/useUsers";
-import { Search, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, ChevronLeft, ChevronRight, DeleteIcon } from "lucide-react";
 
 export default function GestionUsuarios() {
   const {
@@ -8,22 +9,28 @@ export default function GestionUsuarios() {
     perPage,
     page,
     isLoading,
-    total,
     lastPage,
     setSearch,
     setPerPage,
     handlePageChange,
-    handleEliminarUsuario,
+    handleDesactivarUsuario,
+    handleActivarUsuario,
   } = useUsers();
-
+//console.log('Usuarios cargados:', users);
   return (
     <div className="p-6">
       <h1 className="text-2xl font-semibold mb-6">Gestión de Usuarios</h1>
 
-      {/* Controles */}
+      <div className="mb-4">
+        <Link
+          to="/admin/usuarios/crear"
+          className="bg-blue-600 text-white py-2 px-4 rounded-lg"
+        >
+          Agregar Usuario
+        </Link>
+      </div>
+
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
-        
-        {/* Buscador */}
         <div className="relative w-full md:w-1/3">
           <Search className="absolute left-3 top-3 text-gray-400" size={18} />
           <input
@@ -35,11 +42,10 @@ export default function GestionUsuarios() {
           />
         </div>
 
-        {/* Selector por página */}
         <div>
           <select
             value={perPage}
-            onChange={(e) => setPerPage(e.target.value)}
+            onChange={(e) => setPerPage(Number(e.target.value))}
             className="border rounded-lg py-2 px-3 shadow-sm"
           >
             <option value="10">10 por página</option>
@@ -49,7 +55,6 @@ export default function GestionUsuarios() {
         </div>
       </div>
 
-      {/* Tabla */}
       <div className="overflow-x-auto bg-white rounded-lg shadow-md">
         {isLoading ? (
           <div className="p-6 text-center text-gray-500">Cargando...</div>
@@ -68,33 +73,41 @@ export default function GestionUsuarios() {
             <tbody>
               {users.length > 0 ? (
                 users.map((u) => (
-                  <tr
-                    key={u.id}
-                    className="border-b hover:bg-gray-50 transition"
-                  >
+                  <tr key={u.id} className="border-b hover:bg-gray-50 transition">
                     <td className="py-3 px-4">{u.id}</td>
                     <td className="py-3 px-4">{u.name}</td>
                     <td className="py-3 px-4">{u.email}</td>
-                    <td className="py-3 px-4">{u.role_id}</td>
+                    <td className="py-3 px-4">{u.role?.name ?? `Rol #${u.role_id}`}</td>
                     <td className="py-3 px-4">
-                      <button className="text-blue-600 hover:underline mr-4">
-                        Editar
-                      </button>
-                      <button
-                        onClick={() => handleEliminarUsuario(u.id)}
-                        className="text-red-600 hover:underline"
+                      <Link
+                        to={`/admin/usuarios/${u.id}/editar`}
+                        className="text-blue-600 hover:underline mr-4"
                       >
-                        Eliminar
-                      </button>
+                        Editar
+                      </Link>
+
+  {u.activo ? (
+  <button
+    onClick={() => handleDesactivarUsuario(u.id)}
+    className="text-red-600 hover:underline"
+  >
+    Desactivar
+  </button>
+) : (
+  <button
+    onClick={() => handleActivarUsuario(u.id)}
+    className="text-green-600 hover:underline"
+  >
+    Activar
+  </button>
+)}
+
                     </td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td
-                    colSpan={3}
-                    className="text-center py-6 text-gray-500"
-                  >
+                  <td colSpan={5} className="text-center py-6 text-gray-500">
                     No se encontraron usuarios.
                   </td>
                 </tr>
@@ -104,7 +117,6 @@ export default function GestionUsuarios() {
         )}
       </div>
 
-      {/* Paginación */}
       <div className="flex items-center justify-between mt-6">
         <button
           disabled={page === 1}

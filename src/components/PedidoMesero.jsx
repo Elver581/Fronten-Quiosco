@@ -21,6 +21,8 @@ import {
 import ModalProducto from "./ModalProducto";
 import { useMesas } from "../hooks/useMesas";
 import Select from "react-select";
+import { showToast } from "../helpers/showToast";
+import Swal from "sweetalert2";
 
 
 export default function PedidosMesero() {
@@ -78,10 +80,8 @@ export default function PedidosMesero() {
   //const mesa_id = form.mesa_id.value;
 
   //if (!mesa_id || pedido.length === 0) return;
-if (origenSeleccionado?.value === "MESERO" && !mesaSeleccionada) {
-  alert("Debes seleccionar una mesa para pedidos de mesero");
-  return;
-}
+
+
 
   const payload = {
     origen: origenSeleccionado?.value,
@@ -95,13 +95,24 @@ if (origenSeleccionado?.value === "MESERO" && !mesaSeleccionada) {
   };
 
   try {
-    await enviarPedidoMesero(payload);
-  
+    const response = await enviarPedidoMesero(payload);
+   if (response.status !== 200) {
+    Swal.fire({
+      icon: "success",
+      title: "Pedido enviado",
+      text: response.message || "Error enviando pedido",
+    });
+   }
     limpiarPedido();
     setShowResumen(false);
     setShowSidebar(false);
   } catch (error) {
-    console.error("Error enviando pedido mesero", error);
+    console.log("Error enviando pedido mesero", error);
+    Swal.fire({
+      icon: "error",
+      title: "Error",
+      text: error.response?.data?.message || "Error enviando pedido",
+    });
   }
 };
 

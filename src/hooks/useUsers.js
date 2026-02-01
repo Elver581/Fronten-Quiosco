@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { registroUsuario } from "../services/api";
+import { obtenerInfoRestaurante, registroUsuario } from "../services/api";
 import Swal from "sweetalert2";
 
 
@@ -10,6 +10,7 @@ export default function useUsers() {
   const [perPage, setPerPage] = useState(10);
   const [page, setPage] = useState(1);
   const [allUsers, setAllUsers] = useState([]);
+  const [selectedUser, setSelectedUser] = useState(null);
 
   // Meta (Laravel pagination)
   const [total, setTotal] = useState(0);
@@ -74,27 +75,66 @@ export default function useUsers() {
     }
   };
 
-const handleEliminarUsuario = async (id) => {
-    const result = await Swal.fire({
-      title: "¿Estás seguro?",
-      text: "Esta acción no se puede deshacer.",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonText: "Sí, eliminar",
-      cancelButtonText: "Cancelar",
-    });
+const handleDesactivarUsuario = async (id) => {
+  console.log("Desactivar usuario con ID:", id);
+  const result = await Swal.fire({
+    title: "¿Estás seguro?",
+    text: "Esta acción no se puede deshacer.",
+    icon: "warning",
+    showCancelButton: true,
+    confirmButtonText: "Sí, desactivar",
+    cancelButtonText: "Cancelar",
+  });
 
-    if (result.isConfirmed) {
-      try {
-        await registroUsuario.delete(id);
-        Swal.fire("Eliminado", "El usuario ha sido eliminado.", "success");
-        fetchUsers(); // Refrescar la lista
-      } catch (error) {
-        console.error("Error al eliminar usuario:", error);
-        Swal.fire("Error", "No se pudo eliminar el usuario.", "error");
-      }
+  if (result.isConfirmed) {
+    try {
+      await registroUsuario.desactivate(id);
+      Swal.fire("Desactivado", "El usuario ha sido desactivado.", "success");
+      fetchUsers(); // Refrescar la lista
+    } catch (error) {
+      console.error("Error al desactivar usuario:", error);
+      Swal.fire("Error", "No se pudo desactivar el usuario.", "error");
+    }
     }
   };
+
+
+  const handleActivarUsuario = async (id) => {
+  const result = await Swal.fire({
+    title: '¿Activar usuario?',
+    text: 'El usuario podrá volver a iniciar sesión.',
+    icon: 'question',
+    showCancelButton: true,
+    confirmButtonText: 'Sí, activar',
+    cancelButtonText: 'Cancelar',
+  });
+
+  if (result.isConfirmed) {
+    try {
+      await registroUsuario.activate(id);
+      Swal.fire('Activado', 'Usuario activado correctamente', 'success');
+      fetchUsers();
+    } catch (error) {
+      console.error('Error al activar usuario:', error);
+      Swal.fire('Error', 'No se pudo activar el usuario', 'error');
+    }
+  }
+};
+
+const fetchUserWithRestaurant = async () => {
+  try {
+    setIsLoading(true);
+    const response = await obtenerInfoRestaurante.index();
+    console.log("Información del restaurante:", response.data);
+    setSelectedUser(response.data);
+    setError(null);
+  } catch (err) {
+    setError("Error al cargar la información del restaurante");
+  } finally {
+    setIsLoading(false);
+  }
+};
+
   return {
     // Datos
     users,
@@ -107,7 +147,10 @@ const handleEliminarUsuario = async (id) => {
     page,
     isLoading,
     error,
-    handleEliminarUsuario,
+    allUsers,
+    selectedUser,
+    fetchUserWithRestaurant,  
+    handleDesactivarUsuario,
 
     // Setters
     setSearch,
@@ -118,6 +161,6 @@ const handleEliminarUsuario = async (id) => {
     fetchUsers,
     handlePageChange,
     clearSearch,
-    
+    handleActivarUsuario,
   };
 }

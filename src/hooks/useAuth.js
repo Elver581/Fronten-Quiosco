@@ -19,10 +19,10 @@ export const useAuth = ({ middleware = null, url = "/" } = {}) => {
   // 🔍 Obtener usuario autenticado
   // ===================================
   const { data: user, error, isLoading, mutate } = useSWR(
-    token ? "/api/user" : null,
+    token ? "/api/users" : null,
     () =>
       clienteAxios
-        .get("/api/user", {
+        .get("/api/users", {
           headers: { Authorization: `Bearer ${token}` },
         })
         .then((res) => res.data)
@@ -65,11 +65,9 @@ export const useAuth = ({ middleware = null, url = "/" } = {}) => {
       await mutate();
     } catch (error) {
       console.error("Error en registro:", error.response?.data);
-      setErrores(
-        Object.values(error.response?.data?.errors || {
-          general: ["Error al registrar usuario"],
-        })
-      );
+     if (error.response?.status === 422) {
+    setErrores(error.response.data.errors)
+  }
     }
   };
 
@@ -112,9 +110,8 @@ export const useAuth = ({ middleware = null, url = "/" } = {}) => {
       navigate("/");
     }
   }, [user, error, isLoading]);
-  
 
-//TRAER ROLES 
+//DESACTIVAR USUARIO
 
 
   // ===================================

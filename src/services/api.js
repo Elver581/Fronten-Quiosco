@@ -31,7 +31,7 @@ apiCliente.interceptors.response.use(
     if (error.response?.status === 401) {
       console.warn("⚠️ Sesión expirada. Redirigiendo al login...");
       localStorage.removeItem("AUTH_TOKEN");
-      window.location.href = "/inicio";
+      window.location.href = "/";
     }
     return Promise.reject(error);
   }
@@ -71,8 +71,10 @@ export const obtenerRoles = {
 export  const registroUsuario = {
   create: (data) => apiCliente.post("/api/registro", data), // Registrar nuevo usuario
   index: () => apiCliente.get("/api/users"), // Obtener todos los usuarios
-  delete: (id) => apiCliente.delete(`/api/users-delete/${id}`), // Eliminar usuario
-  update: (id, data) => apiCliente.put(`/api/users-update/${id}`, data), // Actualizar usuario
+  desactivate: (id) => apiCliente.put(`/api/users-delete/${id}`), // Eliminar usuario
+  activate: (id) => apiCliente.put(`/api/users-activate/${id}`), // Activar usuario
+  update: (id, data) => apiCliente.put(`/api/users/${id}`, data), // Actualizar usuario
+  show: (id) => apiCliente.get(`/api/users/${id}`), // Obtener un usuario específico
   allUsers: () => apiCliente.get("/api/all-users"), // Obtener todos los usuarios sin paginación
 };
 
@@ -110,6 +112,9 @@ export const reportesApi = {
 
 export const dashboardApi = {
   estadisticas: (params) => apiCliente.get("/api/reportes/dashboard", { params }), // Obtener estadísticas del dashboard
+};
+export const obtenerInfoRestaurante = {
+  index: () => apiCliente.get(`/api/users-restaurante`),       // Obtener todos los datos de la empresa
 };
 
 export default apiCliente;

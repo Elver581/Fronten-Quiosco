@@ -17,6 +17,7 @@ import Settings from "../views/Settings";
 import MetodosPago from "../views/MetodosPago";
 import ReportesVentas from "../views/ReportesVentas";
 import PedidosMesero from "../components/PedidoMesero";
+import GestionUsuarios from "../views/GestionUsuarios";
 
 export const Rutas = () => {
   return (
@@ -41,7 +42,13 @@ export const Rutas = () => {
    
       
         <Route path="mesas" element={<Mesas />} />
-        <Route path="registro" element={<Registro />} />
+        <Route path="registro" element={<GestionUsuarios/>} />
+        <Route path="usuarios/crear" element={<Registro/>} />
+        <Route
+  path="usuarios/:userId/editar"
+  element={<Registro />}
+/>
+
         <Route path="gestionar-productos" element={<GestionProductos />} />
         <Route path="monitoreo-mesas" element={<MesasAdmin />} />
 
