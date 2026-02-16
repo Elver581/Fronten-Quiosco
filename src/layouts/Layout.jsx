@@ -63,7 +63,8 @@ export default function Layout() {
     total,
     handleSubmitNuevaOrden,
     handleEditarCantidad,
-    handleEliminarProductoPedido
+    handleEliminarProductoPedido,
+    obtenerCategorias
   } = useQuiosco();
   
   const [showSidebar, setShowSidebar] = useState(false);
@@ -110,6 +111,12 @@ export default function Layout() {
   const cerrarResumen = () => {
     setShowResumen(false);
   };
+
+
+  useEffect(() => {
+    obtenerCategorias('mesa');
+}, []);
+
 
   useEffect(() => {
     if (mesa) {

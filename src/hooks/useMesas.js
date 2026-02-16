@@ -2,6 +2,7 @@ import useSWR from "swr";
 import { showToast } from "../helpers/showToast";
 import { registrarMesas, listasMesas, pagarOrdenApi } from "../services/api";
 import clienteAxios from "../config/axios";
+import { useState } from "react";
 
 const fetcher = async () => {
   const response = await listasMesas.index();
@@ -16,19 +17,20 @@ export function useMesas() {
   );
   const mesas = data?.mesas ?? [];
   const pedidosDomicilio = data?.pedidos_domicilio ?? [];
+  const [erroresMesa, setErroresMesa] = useState(null);
 
   // Registrar nueva mesa y refrescar la lista automáticamente
   const crearMesa = async (payload) => {
     try {
       const response = await registrarMesas.create(payload);
       
-      showToast('success', response.message || 'Mesa creada con éxito');
+ 
       mutate(); // Refresca la lista de mesas automáticamente
       return response;
     } catch (error) {
       console.error("❌ Error al crear mesa:", error);
       if (error.response?.status === 422) {
-        throw error.response.data.errors || {};
+        setErroresMesa(error.response.data.errors || {});
       }
       throw error;
     }
@@ -94,6 +96,7 @@ const pagarMesa = async (mesaId, metodoPagoId, datosFactura = null) => {
     pedidosDomicilio,
     loading: isLoading,
     error,
+    erroresMesa,
     crearMesa,
     mutate, // puedes usar mutate para refrescar manualmente si lo necesitas
     pagarMesa,

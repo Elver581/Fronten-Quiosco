@@ -21,12 +21,16 @@ import {
 import ModalProducto from "./ModalProducto";
 import { useMesas } from "../hooks/useMesas";
 import Select from "react-select";
-import { showToast } from "../helpers/showToast";
+
 import Swal from "sweetalert2";
+import useCreatePedidoFacturas from "../hooks/useCreatPedidoFacturas";
+import { set } from "react-hook-form";
 
 
 export default function PedidosMesero() {
   const { enviarPedidoMesero } = usePedidoMesero();
+const [showDomicilioModal, setShowDomicilioModal] = useState(false);
+
    const { mesas, loading } = useMesas();
 //  console.log(mesas);
   const {
@@ -40,15 +44,29 @@ export default function PedidosMesero() {
     handleSetProducto,
     handleEditarCantidad,
     handleEliminarProductoPedido,
-    limpiarPedido
+    limpiarPedido,
+    obtenerCategorias
+    
 
   } = useQuiosco();
-  
+
+
+  const {
+    formData,
+    setFormData,
+    loading:loadingFactura,
+    errors,
+    createPedidoFactura,
+    UpdatePedidoFactura
+    
+  } = useCreatePedidoFacturas();
+
   const [showSidebar, setShowSidebar] = useState(false);
   const [showResumen, setShowResumen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [mesaSeleccionada, setMesaSeleccionada] = useState(null);
   const [origenSeleccionado, setOrigenSeleccionado] = useState(null);
+const [pedidoFacturaDraftId, setPedidoFacturaDraftId] = useState(null);
 
   // Fetch productos
   const token = localStorage.getItem("AUTH_TOKEN");
@@ -72,16 +90,17 @@ export default function PedidosMesero() {
   ) || [];
 
   const comprobarPedido = () => pedido.length === 0;
-
- const handleSubmit = async (e) => {
+const handleSubmit = async (e) => {
   e.preventDefault();
 
-  //const form = e.currentTarget;
-  //const mesa_id = form.mesa_id.value;
-
-  //if (!mesa_id || pedido.length === 0) return;
-
-
+  if (origenSeleccionado?.value === "DOMICILIO" && !pedidoFacturaDraftId) {
+    Swal.fire({
+      icon: "warning",
+      title: "Faltan datos de domicilio",
+      text: "Debes ingresar los datos del domicilio primero",
+    });
+    return;
+  }
 
   const payload = {
     origen: origenSeleccionado?.value,
@@ -90,31 +109,52 @@ export default function PedidosMesero() {
     productos: pedido.map((item) => ({
       id: item.id,
       cantidad: item.cantidad,
-      observacion: item.observacion || ""
-    }))
+      observacion: item.observacion || "",
+    })),
   };
 
-  try {
-    const response = await enviarPedidoMesero(payload);
-   if (response.status !== 200) {
-    Swal.fire({
-      icon: "success",
-      title: "Pedido enviado",
-      text: response.message || "Error enviando pedido",
-    });
-   }
-    limpiarPedido();
-    setShowResumen(false);
-    setShowSidebar(false);
-  } catch (error) {
-    console.log("Error enviando pedido mesero", error);
-    Swal.fire({
-      icon: "error",
-      title: "Error",
-      text: error.response?.data?.message || "Error enviando pedido",
-    });
+  const response = await enviarPedidoMesero(payload);
+  //console.log("Respuesta del servidor:", response);
+  const pedidoId= response.pedido_id;
+
+  // 🔗 ENLAZAR FACTURA CON PEDIDO
+  if (origenSeleccionado?.value === "DOMICILIO") {
+if (origenSeleccionado?.value === "DOMICILIO") {
+  const res =await UpdatePedidoFactura(pedidoId, {
+    documento: formData.documento,
+    nombre: formData.nombre,
+    email: formData.email,
+    telefono: formData.telefono,
+    direccion: formData.direccion,
+  });
+  //  ABRIR TICKET EN NUEVA PESTAÑA
+  //console.log("Respuesta al actualizar factura:", res);
+if (res.data.ticket_url) {
+  window.open(res.data.ticket_url, "_blank");
+
+}
+//Limpiar el formulario
+setFormData({
+  documento: "",
+  nombre: "",
+  email: "",
+  telefono: "",
+  direccion: "",
+});
+
+}
   }
+  
+
+  Swal.fire({
+    icon: "success",
+    title: "Operacion Exitosa",
+     
+    text: response.message,
+  });
+  limpiarPedido();
 };
+
 
 
   // FUNCIÓN PARA MANEJAR CANTIDADES (SI NO EXISTE EN EL HOOK)
@@ -138,9 +178,16 @@ export default function PedidosMesero() {
 
 
   };
+
+useEffect(() => {
+    obtenerCategorias('AUTH_TOKEN');
+}, []);
+
+
 useEffect(() => {
   if (origenSeleccionado?.value === "DOMICILIO") {
     setMesaSeleccionada(null);
+    setShowDomicilioModal(true);
   }
 }, [origenSeleccionado]);
 
@@ -151,7 +198,7 @@ const esDomicilio = origenSeleccionado?.value === "DOMICILIO";
   label: `Mesa ${mesa.numero} - ${mesa.nombre}`,
 }));
 
-
+//console.log("categorias", categorias);
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
       
@@ -708,6 +755,185 @@ const esDomicilio = origenSeleccionado?.value === "DOMICILIO";
         </div>
       )}
 
+{showDomicilioModal && (
+  <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+    <div className="bg-white rounded-xl w-full max-w-md shadow-2xl animate-in zoom-in-95 duration-200">
+      
+      {/* Header */}
+      <div className="flex items-center justify-between p-6 border-b border-gray-100">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center">
+            <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+            </svg>
+          </div>
+          <div>
+            <h3 className="text-lg font-semibold text-gray-900">Datos de Entrega</h3>
+            <p className="text-sm text-gray-500">Completa la información del domicilio</p>
+          </div>
+        </div>
+        
+        <button
+          type="button"
+          onClick={() => setShowDomicilioModal(false)}
+          className="text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg p-2 transition-all"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
+
+      {/* Form */}
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+
+          try {
+            const response = await createPedidoFactura(formData);
+            setPedidoFacturaDraftId(response.data.id);
+            setShowDomicilioModal(false);
+
+            Swal.fire({
+              icon: "success",
+              title: "Datos guardados",
+              timer: 1500,
+              showConfirmButton: false,
+            });
+          } catch {
+            Swal.fire({
+              icon: "error",
+              title: "Error",
+              text: "Revisa los datos ingresados",
+            });
+          }
+        }}
+        className="p-6 space-y-4"
+      >
+        
+        {/* Campos de entrada mejorados */}
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Documento <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors placeholder-gray-400"
+              placeholder="Número de documento"
+              value={formData.documento}
+              onChange={(e) => setFormData({ ...formData, documento: e.target.value })}
+              required
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Nombre completo <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors placeholder-gray-400"
+              placeholder="Nombre y apellidos"
+              value={formData.nombre}
+              onChange={(e) => setFormData({ ...formData, nombre: e.target.value })}
+              required
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Email
+              </label>
+              <input
+                type="email"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors placeholder-gray-400"
+                placeholder="correo@email.com"
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Teléfono <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="tel"
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors placeholder-gray-400"
+                placeholder="300 123 4567"
+                value={formData.telefono}
+                onChange={(e) => setFormData({ ...formData, telefono: e.target.value })}
+                required
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Dirección completa <span className="text-red-500">*</span>
+            </label>
+            <input
+              type="text"
+              className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors placeholder-gray-400"
+              placeholder="Calle, número, barrio, ciudad"
+              value={formData.direccion}
+              onChange={(e) => setFormData({ ...formData, direccion: e.target.value })}
+              required
+            />
+          </div>
+        </div>
+
+        {/* Mensajes de error */}
+        {Object.keys(errors).length > 0 && (
+          <div className="bg-red-50 border border-red-200 rounded-lg p-3">
+            <div className="flex items-center gap-2 mb-1">
+              <svg className="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.996-.833-2.732 0L3.732 16.5c-.77.833.192 2.5 1.732 2.5z" />
+              </svg>
+              <p className="text-sm font-medium text-red-800">
+                Por favor corrige los siguientes campos:
+              </p>
+            </div>
+            <ul className="text-sm text-red-700 space-y-1 ml-6">
+              {Object.values(errors).map((error, index) => (
+                <li key={index} className="list-disc">{error}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {/* Botones de acción */}
+        <div className="flex justify-end gap-3 pt-6 border-t border-gray-100">
+          <button
+            type="button"
+            onClick={() => setShowDomicilioModal(false)}
+            className="px-6 py-3 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium transition-colors"
+          >
+            Cancelar
+          </button>
+
+          <button
+            type="submit"
+            disabled={loadingFactura}
+            className="px-6 py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white rounded-lg font-medium transition-colors flex items-center gap-2 min-w-[120px] justify-center"
+          >
+            {loadingFactura ? (
+              <>
+                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                <span>Guardando...</span>
+              </>
+            ) : (
+              <>
+                <Check className="w-4 h-4" />
+                <span>Guardar</span>
+              </>
+            )}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+)}
 
     </div>
   );

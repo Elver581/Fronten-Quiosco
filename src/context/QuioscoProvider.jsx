@@ -18,28 +18,34 @@ const QuioscoProvider = ({ children }) => {
         setTotal(nuevoTotal)
     }, [pedido])
 
-    const obtenerCategorias = async () => {
-        const token = localStorage.getItem('mesa_token')
-        if (!token) return;
 
-        try {
-            const { data } = await clienteAxios('/api/categorias', {
-                headers: {
-                    Authorization: `Bearer ${token}`
-                }
-            })
-
-            setCategorias(data.data)
-            setCategoriaActual(data.data[0] ?? null)
-
-        } catch (error) {
-            console.error('Error al obtener categorías:', error)
-        }
+    const getTokenByModo = (modo = 'mesa') => {
+    if (modo === 'mesa') {
+        return localStorage.getItem('mesa_token');
     }
+    return localStorage.getItem('AUTH_TOKEN');
+};
 
-    useEffect(() => {
-       obtenerCategorias()
-    }, [])
+
+  const obtenerCategorias = async (modo = 'mesa') => {
+    const token = getTokenByModo(modo);
+    if (!token) return;
+
+    try {
+        const { data } = await clienteAxios.get('/api/categorias', {
+            headers: {
+                Authorization: `Bearer ${token}`,
+            },
+        });
+
+        setCategorias(data.data);
+        setCategoriaActual(data.data[0] ?? null);
+
+    } catch (error) {
+        console.error('Error al obtener categorías:', error);
+    }
+};
+
 
     const handleClickCategoria = id => {
         const categoria = categorias.filter(categoria => categoria.id === id)[0]
@@ -117,7 +123,7 @@ const QuioscoProvider = ({ children }) => {
         }
 
         try {
-           const { data } = await clienteAxios.post('/api/pedidos', {
+           const { data } = await clienteAxios.post('/api/pedidos-cliente', {
                 mesa_id: mesa?.id,
                 total,
                 productos: pedido.map(producto => ({

@@ -117,4 +117,12 @@ export const obtenerInfoRestaurante = {
   index: () => apiCliente.get(`/api/users-restaurante`),       // Obtener todos los datos de la empresa
 };
 
+export const obtenerPedidoFactura = {
+  index: () => apiCliente.get("/api/pedido-facturas"),       // Obtener todos los datos de la empresa
+  show: (id) => apiCliente.get(`/api/pedido-facturas/${id}`), // Obtener un pedido específico
+  create: (data) => apiCliente.post("/api/pedido-facturas", data), // Crear nuevo pedido
+  update: (id, data) => apiCliente.put(`/api/pedido-facturas/${id}`, data), // Actualizar pedido
+  delete: (id) => apiCliente.delete(`/api/pedido-facturas/${id}`), // Eliminar pedido
+};
+
 export default apiCliente;

@@ -44,7 +44,7 @@ const mesasVisibles = mesas.filter(
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
       <div className="p-6 max-w-7xl mx-auto">
         
-        {/* 🎨 Header Mejorado */}
+        {/*  Header Mejorado */}
         <div className="mb-10">
           <div className="flex items-center gap-4 mb-4">
             <div className="bg-gradient-to-r from-indigo-500 to-purple-600 p-3 rounded-xl shadow-lg">
@@ -58,7 +58,7 @@ const mesasVisibles = mesas.filter(
             </div>
           </div>
 
-          {/* 📊 Stats rápidas */}
+          {/*  Stats rápidas */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
             <div className="bg-white rounded-xl p-4 shadow-sm border border-green-100">
               <div className="flex items-center gap-3">
@@ -107,7 +107,7 @@ const mesasVisibles = mesas.filter(
           </div>
         </div>
 
-        {/* 🎯 Grid de Mesas Mejorado */}
+        {/* Grid de Mesas Mejorado */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-6">
           {mesasVisibles.map((mesa) => (
             <div
@@ -119,14 +119,14 @@ const mesasVisibles = mesas.filter(
               }`}
             >
               
-              {/* ✨ Decoración superior */}
+              {/*  Decoración superior */}
               <div className={`absolute top-0 left-0 right-0 h-1 ${
                 mesa.activo 
                   ? "bg-gradient-to-r from-green-400 via-emerald-500 to-teal-500" 
                   : "bg-gradient-to-r from-gray-300 to-gray-400"
               }`}></div>
 
-              {/* 🏷️ Indicador de estado mejorado */}
+              {/*  Indicador de estado mejorado */}
               <div className="absolute top-4 right-4 z-10">
                 <div className={`relative w-6 h-6 rounded-full shadow-lg ${
                   mesa.activo ? "bg-green-400" : "bg-gray-300"
